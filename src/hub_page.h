@@ -91,7 +91,7 @@ static void PageRows() {
         row(K_TOGGLE, TR(L"Notification vibration", L"Вибрация уведомлений"), TR(L"Short vibration for incoming alerts", L"Короткая вибрация при новых уведомлениях"), L"", regGet(L"NotifVib", 1), [](int) { regSet(L"NotifVib", !regGet(L"NotifVib", 1)); });
         static PCWSTR lmNames[] = { L"", L"English", L"Русский", L"中文" };
         int lm = ui::langMode();
-        row(K_STEP, TR(L"Interface language", L"Язык интерфейса"), TR(L"Applies to CerroHub, CerroPad, CerroBar and UEFI Helper", L"Меняет язык в CerroHub, CerroPad, CerroBar и UEFI Helper"), lm == 0 ? TR(L"System (Auto)", L"Авто (система)") : lmNames[lm], false, [lm](int d) { ui::setLangMode((lm + d + 4) % 4); RefreshSysTitles(); });
+        row(K_STEP, TR(L"Interface language", L"Язык интерфейса"), TR(L"Applies to WinDeck, WinPad, WinBar and UEFI Helper", L"Меняет язык в WinDeck, WinPad, WinBar и UEFI Helper"), lm == 0 ? TR(L"System (Auto)", L"Авто (система)") : lmNames[lm], false, [lm](int d) { ui::setLangMode((lm + d + 4) % 4); RefreshSysTitles(); });
     }
 }
 static void PageLayout() {

@@ -1,4 +1,4 @@
-// hub_sys.h - всё, что CerroHub делает с Windows: проводник, фоновые службы, слежение за запущенной программой.
+// hub_sys.h - всё, что WinDeck делает с Windows: проводник, фоновые службы, слежение за запущенной программой.
 // Функции с ожиданием вызываются только из рабочих потоков, чтобы интерфейс не замирал.
 #pragma once
 #include <windows.h>
@@ -73,7 +73,7 @@ inline bool startShell() {
 // При входе в Windows автозапуск выполняет сам проводник: ждём, пока он запустит наши программы
 inline void waitLogon() {
     if (GetTickCount64() > 240000) return;
-    for (int i = 0; i < 100; i++) { bool a = GetFileAttributesW(L"C:\\cerro\\panel\\cerropanel.exe") == INVALID_FILE_ATTRIBUTES || running(L"cerropanel.exe"), b = GetFileAttributesW(L"C:\\cerro\\phone\\CerroPhone.exe") == INVALID_FILE_ATTRIBUTES || running(L"CerroPhone.exe"); if (a && b && tray()) break; Sleep(100); }
+    for (int i = 0; i < 100; i++) { bool a = GetFileAttributesW(ui::kPanel) == INVALID_FILE_ATTRIBUTES || running(L"cerropanel.exe"), b = GetFileAttributesW(ui::kPhone) == INVALID_FILE_ATTRIBUTES || running(L"QmiPhone.exe"); if (a && b && tray()) break; Sleep(100); }
     Sleep(1200);
 }
 
@@ -120,7 +120,7 @@ inline bool appWindow(HWND h) {
     LONG_PTR ex = GetWindowLongPtrW(h, GWL_EXSTYLE); if (ex & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)) return false;
     int c = 0; DwmGetWindowAttribute(h, DWMWA_CLOAKED, &c, sizeof(c)); if (c) return false;
     wchar_t k[96] = {}; GetClassNameW(h, k, 96);
-    for (PCWSTR n : { L"CerroHubLauncher", L"CerroPadOverlay", L"CerroBarOverlay", L"CerroFit", L"CerroTemps", L"CerroPanel", L"Shell_TrayWnd", L"Progman", L"WorkerW", L"XamlExplorerHostIslandWindow_WASDK" }) if (!wcscmp(k, n)) return false;
+    for (PCWSTR n : { L"WinDeckLauncher", L"WinPadOverlay", L"WinBarOverlay", L"WinDeckFit", L"CerroTemps", L"CerroPanel", L"Shell_TrayWnd", L"Progman", L"WorkerW", L"XamlExplorerHostIslandWindow_WASDK" }) if (!wcscmp(k, n)) return false;
     RECT r; GetWindowRect(h, &r); return IsIconic(h) || (r.right - r.left > 40 && r.bottom - r.top > 40);
 }
 inline std::vector<Win> appWindows() {

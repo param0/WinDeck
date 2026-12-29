@@ -1,4 +1,4 @@
-// pad_view.h - внешний вид и касания CerroPad. Размеры в логических точках.
+// pad_view.h - внешний вид и касания WinPad. Размеры в логических точках.
 // Элементы управления регистрируют зону касания там же, где рисуются: рисунок и нажатие не расходятся.
 #pragma once
 static const float kMinR = .035f, kMaxR = .28f, kMinS = .4f, kMaxS = 4.f, kMinO = .25f, kMaxO = .95f;
@@ -148,8 +148,8 @@ static void DrawMenu() {
         qact(3, Z_SHOT, 0xE722, now() - g_shotAt < 1.5 ? TR(L"Saved", L"Готово") : TR(L"Shot", L"Снимок"), now() - g_shotAt < 1.5);
         y += 54;
 
-        // Нижний ряд: CerroHub | Закрыть игру (с подтверждением)
-        Btn(Z_HUB, { x, y, bw, 44 }, L"CerroHub", 0xE80F, 0, a, live, 13.5f);
+        // Нижний ряд: WinDeck | Закрыть игру (с подтверждением)
+        Btn(Z_HUB, { x, y, bw, 44 }, L"WinDeck", 0xE80F, 0, a, live, 13.5f);
         bool ks = now() < g_killSure;
         Btn(Z_KILLGAME, { x + bw + 8, y, bw, 44 }, ks ? TR(L"Tap again", L"Ещё раз?") : TR(L"Close game", L"Закрыть игру"), 0xE711, 2, a, live, 13.5f);
         return;
@@ -160,7 +160,7 @@ static void DrawMenu() {
     for (int i = 0; i < cnt; i++) { int k = from + i; R c = { x + (i % 2) * (iw / 2 + 4), y + (i / 2) * 46.f, iw / 2 - 4, 38 }; if (k == n - 1) { Btn(Z_NEW, c, TR(L"New", L"Новая"), 0xE710, 0, a, live, 13.5f); continue; } bool cur = !g_barOnly && g_profs[k] == g_prof, own = !g_profs[k].compare(0, 7, L"custom_"); if (cur && own) { Reg(Z_CHIP + k, c, live); K.box(c, 12, fade(T1, a)); K.text(PadName(g_profs[k]), { c.x + 14, c.y, c.w - 50, c.h }, Text, 13.5f, 600, fade(OnT, a)); R d = { c.r() - 40, c.y, 40, c.h }; Reg(Z_DROP, d, live); K.glyph(0xE74D, d.cx(), d.cy(), 15, fade(now() < g_sure ? hex(0xD22B2B) : OnT, a)); } else Btn(Z_CHIP + k, c, PadName(g_profs[k]), 0, cur, a, live, 13.5f); } y += rows * 46 + 6;
     Slide(Z_OPAC, g_opacR, { x, y, iw, 50 }, TR(L"Opacity", L"Непрозрачность"), std::to_wstring((int)std::lround(g_op * 100)) + L" %", (g_op - kMinO) / (kMaxO - kMinO), a, live); y += 60; float bw = iw / 2 - 4;
     Btn(Z_EDIT, { x, y, bw, 44 }, TR(L"Edit", L"Изменить"), 0xE70F, 0, a, live, 13.5f); Btn(Z_HIDE, { x + bw + 8, y, bw, 44 }, g_hidden ? TR(L"Show", L"Показать") : TR(L"Hide", L"Скрыть"), g_hidden ? 0xE7B3 : 0xED1A, 0, a, live, 13.5f); y += 52;
-    Btn(Z_HUB, { x, y, bw, 44 }, L"CerroHub", 0xE80F, 0, a, live, 13.5f); Btn(Z_OFF, { x + bw + 8, y, bw, 44 }, TR(L"Turn off", L"Выключить"), 0xE7E8, 2, a, live, 13.5f);
+    Btn(Z_HUB, { x, y, bw, 44 }, L"WinDeck", 0xE80F, 0, a, live, 13.5f); Btn(Z_OFF, { x + bw + 8, y, bw, 44 }, TR(L"Turn off", L"Выключить"), 0xE7E8, 2, a, live, 13.5f);
 }
 static void Slot(int i, const R& r, int vk, float a, bool live) { bool on = g_slot == i; Reg(Z_SLOT + i, r, live); K.box(r, 10, on ? fade(T1, a) : fade(White, (.1f + (Hot(Z_SLOT + i) ? .1f * g_hotS.x : 0)) * a)); Fit(KeyCap(vk), r.cx(), r.cy(), r.w - 12, 15, fade(on ? OnT : vk ? T1 : T3, a)); }
 static void DrawEditor() {   // одна панель посередине: там раскладки почти всегда пусты. Её можно оттащить за ручку
@@ -232,7 +232,7 @@ static void Act(int z) {
     case Z_NEW: g_barOnly = false; g_hidden = false; NewProfile(); g_page = (int)g_profs.size() / 8; break;
     case Z_DROP: if (now() < g_sure) { DeleteFileW(ProfPath(g_prof).c_str()); g_sure = 0; Scan(); if (!g_profs.empty()) Load(g_profs[0]); } else g_sure = now() + 3; break; case Z_PREV: g_page--; break; case Z_NEXT: g_page++; break;
     case Z_EDIT: g_barOnly = false; g_menu = false; g_hidden = false; g_edit = true; g_sel = -1; g_tx = g_ty = 0; ReleaseAll(); SaveIni(); break; case Z_HIDE: g_hidden = !g_hidden; if (!g_hidden) g_barOnly = false; g_menu = false; ReleaseAll(); SaveIni(); break;
-    case Z_HUB: { g_menu = false; HWND h = FindWindowW(L"CerroHubLauncher", nullptr); if (h) { DWORD p = 0; GetWindowThreadProcessId(h, &p); AllowSetForegroundWindow(p); PostMessageW(h, WM_APP + 3, 0, 0); } else ShellExecuteW(nullptr, L"open", L"C:\\Program Files\\Cerro\\CerroHub\\CerroHub.exe", nullptr, nullptr, SW_SHOWNORMAL); break; }
+    case Z_HUB: { g_menu = false; HWND h = FindWindowW(L"WinDeckLauncher", nullptr); if (h) { DWORD p = 0; GetWindowThreadProcessId(h, &p); AllowSetForegroundWindow(p); PostMessageW(h, WM_APP + 3, 0, 0); } else ShellExecuteW(nullptr, L"open", (ownDir() + L"\\WinDeck.exe").c_str(), nullptr, nullptr, SW_SHOWNORMAL); break; }
     case Z_OFF: if (g_wnd) DestroyWindow(g_wnd); break; case Z_DONE: Save(); Scan(); g_edit = false; g_sel = -1; break; case Z_HOLD: if (g_sel >= 0) g_c[g_sel].toggle = false; break; case Z_LATCH: if (g_sel >= 0) g_c[g_sel].toggle = true; break;
     case Z_DEL: if (g_sel >= 0) { g_c.erase(g_c.begin() + g_sel); g_sel = -1; } break; case Z_CLOSE: g_slot = -1; break; }
 }

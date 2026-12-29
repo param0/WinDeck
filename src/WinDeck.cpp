@@ -1,5 +1,5 @@
 /*
- * CerroHub - игровая оболочка для Windows на телефоне: карусель в духе PlayStation, цвета меню UEFI.
+ * WinDeck - игровая оболочка для Windows на телефоне: карусель в духе PlayStation, цвета меню UEFI.
  *
  * - Рисование: Direct2D поверх D3D11 (swap chain), кадры идут только пока что-то движется.
  * - Значки берутся в 256 точек; размытый фон, подложка и свечение считаются из самого значка один раз при загрузке.
@@ -18,7 +18,7 @@
 #include <dxgi1_3.h>
 #include <d2d1_1.h>
 #include <memory>
-#include "cerroui/cui.h"
+#include "ui/cui.h"
 #include "hub_sys.h"
 #include "pad_names.h"
 #include <functional>
@@ -27,8 +27,8 @@ using namespace ui;
 #include "hub_steam.h"
 #include "hub_fit.h"
 
-static const wchar_t* kHubClass = L"CerroHubLauncher";
-enum { WM_TRAY = WM_APP + 1, WM_GAME_EXITED = WM_APP + 2, WM_RETURN_HUB = WM_APP + 3 /* его шлёт CerroPad */, WM_ART = WM_APP + 4, WM_GAME_SHOWN = WM_APP + 5, WM_DESKTOP_READY = WM_APP + 6, WM_PAGE = WM_APP + 7, WM_STEAM = WM_APP + 8 };
+static const wchar_t* kHubClass = L"WinDeckLauncher";
+enum { WM_TRAY = WM_APP + 1, WM_GAME_EXITED = WM_APP + 2, WM_RETURN_HUB = WM_APP + 3 /* его шлёт WinPad */, WM_ART = WM_APP + 4, WM_GAME_SHOWN = WM_APP + 5, WM_DESKTOP_READY = WM_APP + 6, WM_PAGE = WM_APP + 7, WM_STEAM = WM_APP + 8 };
 enum Tab { GAMES, APPS, SYSTEM, STEAM }; static const Tab kTabs[4] = { GAMES, STEAM, APPS, SYSTEM };   // числа хранятся в library.ini, порядок на экране - kTabs
 enum SysAct { A_DESKTOP = 1, A_GAMEMODE = 2, A_PAD = 3, A_PANEL = 4, A_RESTART = 8, A_POWEROFF = 9, A_AUTOSTART = 10, A_FILES = 11, A_OVERLAY = 12, A_DEFAULTS = 13 };
 
@@ -63,18 +63,18 @@ static void Wake() { g_dirty = true; if (g_wnd) PostMessageW(g_wnd, WM_NULL, 0, 
 // ---- настройки Windows ----
 static const wchar_t* kRun = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 static bool Autostart() {
-    if (RegGetValueW(HKEY_CURRENT_USER, kRun, L"CerroHub", RRF_RT_REG_SZ, nullptr, nullptr, nullptr) == ERROR_SUCCESS) return true;
+    if (RegGetValueW(HKEY_CURRENT_USER, kRun, L"WinDeck", RRF_RT_REG_SZ, nullptr, nullptr, nullptr) == ERROR_SUCCESS) return true;
     return regGet(L"HubAutostart", 0) != 0;
 }
 static void SetAutostart(bool on) {
-    RegDeleteKeyValueW(HKEY_CURRENT_USER, kRun, L"CerroHub");
+    RegDeleteKeyValueW(HKEY_CURRENT_USER, kRun, L"WinDeck");
     regSet(L"HubAutostart", on ? 1 : 0);
     std::wstring exe = g_exe;
     sys::bg([on, exe] {
         STARTUPINFOW si = { sizeof(si) }; PROCESS_INFORMATION pi = {};
         std::wstring cmd = on
-            ? (L"schtasks.exe /create /f /tn CerroHubStart /sc ONLOGON /rl HIGHEST /tr \"\\\"" + exe + L"\\\"\"")
-            : L"schtasks.exe /delete /f /tn CerroHubStart";
+            ? (L"schtasks.exe /create /f /tn WinDeckStart /sc ONLOGON /rl HIGHEST /tr \"\\\"" + exe + L"\\\"\"")
+            : L"schtasks.exe /delete /f /tn WinDeckStart";
         if (CreateProcessW(nullptr, &cmd[0], nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) {
             WaitForSingleObject(pi.hProcess, 8000); CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
         }
@@ -82,13 +82,13 @@ static void SetAutostart(bool on) {
 }
 
 // ---- сенсорный геймпад ----
-static HWND PadWnd() { return FindWindowW(L"CerroPadOverlay", nullptr); }
+static HWND PadWnd() { return FindWindowW(L"WinPadOverlay", nullptr); }
 static void ClosePad() { if (HWND p = PadWnd()) PostMessageW(p, WM_CLOSE, 0, 0); }
-static void LaunchPad(const std::wstring& prof) { std::wstring x = g_dir + L"\\CerroPad.exe"; if (Exists(x)) ShellExecuteW(nullptr, L"open", x.c_str(), prof.empty() ? nullptr : prof.c_str(), g_dir.c_str(), SW_SHOWNORMAL); }
-static void EnsureBar() { if (FindWindowW(L"CerroBarOverlay", nullptr)) return; std::wstring x = g_dir + L"\\CerroBar.exe"; if (Exists(x)) ShellExecuteW(nullptr, L"open", x.c_str(), nullptr, g_dir.c_str(), SW_SHOWNOACTIVATE); }
+static void LaunchPad(const std::wstring& prof) { std::wstring x = g_dir + L"\\WinPad.exe"; if (Exists(x)) ShellExecuteW(nullptr, L"open", x.c_str(), prof.empty() ? nullptr : prof.c_str(), g_dir.c_str(), SW_SHOWNORMAL); }
+static void EnsureBar() { if (FindWindowW(L"WinBarOverlay", nullptr)) return; std::wstring x = g_dir + L"\\WinBar.exe"; if (Exists(x)) ShellExecuteW(nullptr, L"open", x.c_str(), nullptr, g_dir.c_str(), SW_SHOWNOACTIVATE); }
 static void ScanPads() {
     g_pads = { L"", L"bar" }; wchar_t a[MAX_PATH] = {}; WIN32_FIND_DATAW fd;
-    if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr, 0, a))) { HANDLE h = FindFirstFileW((std::wstring(a) + L"\\CerroHub\\profiles\\*.cfg").c_str(), &fd); if (h != INVALID_HANDLE_VALUE) { do { std::wstring n = fd.cFileName; if (n.size() > 4) g_pads.push_back(n.substr(0, n.size() - 4)); } while (FindNextFileW(h, &fd)); FindClose(h); } }
+    if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr, 0, a))) { HANDLE h = FindFirstFileW((std::wstring(a) + L"\\WinDeck\\profiles\\*.cfg").c_str(), &fd); if (h != INVALID_HANDLE_VALUE) { do { std::wstring n = fd.cFileName; if (n.size() > 4) g_pads.push_back(n.substr(0, n.size() - 4)); } while (FindNextFileW(h, &fd)); FindClose(h); } }
     if (g_pads.size() == 2) for (auto p : { L"fps_shooter", L"action_rpg", L"racing", L"platformer_2d" }) g_pads.push_back(p);
 }
 
@@ -138,7 +138,6 @@ static std::shared_ptr<Art> LoadArt(int id, const std::wstring& path, const std:
     }
     Img c = FromFile(g_covers + L"\\" + title + L".png"); if (!c.w) c = FromFile(g_covers + L"\\" + title + L".jpg"); std::shared_ptr<Art> a;
     if (c.w) a = MakeArt(c, true);
-    if (!a) { size_t s = path.find_last_of(L'\\'), d = path.find_last_of(L'.'); std::wstring o = L"C:\\Program Files\\Cerro\\icons\\" + (s != std::wstring::npos && d > s ? path.substr(s + 1, d - s - 1) : L"") + L".ico"; if (!wcsncmp(path.c_str(), L"C:\\cerro\\", 9) && Exists(o)) { HICON h = nullptr; if (PrivateExtractIconsW(o.c_str(), 0, 256, 256, &h, nullptr, 1, 0) == 1 && h) { ICONINFO ii = {}; if (GetIconInfo(h, &ii)) { Img i = FromHBitmap(ii.hbmColor); for (size_t q = 0; q < i.p.size(); q += 4) for (int c = 0; c < 3; c++) i.p[q + c] *= i.p[q + 3]; if (i.w) a = MakeArt(i, false); DeleteObject(ii.hbmColor); DeleteObject(ii.hbmMask); } DestroyIcon(h); } } }
     if (!a) { IShellItemImageFactory* f = nullptr; HBITMAP h = nullptr; if (SUCCEEDED(SHCreateItemFromParsingName(path.c_str(), nullptr, IID_PPV_ARGS(&f)))) { if (SUCCEEDED(f->GetImage({ 256, 256 }, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK, &h))) { Img i = FromHBitmap(h); if (i.w) a = MakeArt(i, false); DeleteObject(h); } f->Release(); } }
     if (a) a->id = id; return a;
 }
@@ -158,7 +157,7 @@ static void Save() {
     return;   // проверочная сборка не трогает настоящую библиотеку
 #endif
 
-    FILE* f = _wfopen(g_cfg.c_str(), L"wb"); if (!f) return; fprintf(f, "# CerroHub Library\n#v|2\n");
+    FILE* f = _wfopen(g_cfg.c_str(), L"wb"); if (!f) return; fprintf(f, "# WinDeck Library\n#v|2\n");
     for (auto& h : g_hidden) fprintf(f, "#-|%s\n", U8(h).c_str());
     if (!g_defs.empty()) fprintf(f, "#=|%s\n", U8(PackOpts(g_defs)).c_str());
     for (auto& e : g_all) if (e.tab != SYSTEM) { std::wstring t = e.title; for (auto& c : t) if (c == L'|') c = L'/'; fprintf(f, "%d|%s|%s|%s|%s|%s|%s|%s|%d|%lld|%d\n", (int)e.tab, U8(t).c_str(), U8(e.path).c_str(), U8(e.args).c_str(), U8(e.pad).c_str(), U8(PackOpts(e.opts)).c_str(), U8(e.env).c_str(), U8(e.exe).c_str(), e.mins, (long long)e.last, e.dir); }
@@ -191,7 +190,7 @@ static int Inside(int n) { int c = 0; for (auto& e : g_all) c += e.dir == n; ret
 static void TidyFolders() { for (auto& e : g_all) if (e.dir) { Entry* f = FolderOf(e.dir); if (!f || f->tab != e.tab) e.dir = 0; } for (size_t i = g_all.size(); i-- > 0;) if (g_all[i].fold && !Inside(g_all[i].fold)) { if (g_open == g_all[i].fold) g_open = 0; g_all.erase(g_all.begin() + i); } }   // пустая папка не нужна
 static void Shortcuts(int csidl) {
     wchar_t d[MAX_PATH] = {}; WIN32_FIND_DATAW fd; if (FAILED(SHGetFolderPathW(nullptr, csidl, nullptr, 0, d))) return; HANDLE h = FindFirstFileW((std::wstring(d) + L"\\*.lnk").c_str(), &fd); if (h == INVALID_HANDLE_VALUE) return;
-    do { std::wstring n = fd.cFileName; if (n.size() <= 4) continue; std::wstring t = n.substr(0, n.size() - 4); if (t == L"CerroHub" || t == L"CerroPad" || t.find(L"Uninstall") != std::wstring::npos) continue; std::wstring q = std::wstring(d) + L"\\" + n; Add(GAMES, t, q, L"", PadFor(t, q)); } while (FindNextFileW(h, &fd)); FindClose(h);
+    do { std::wstring n = fd.cFileName; if (n.size() <= 4) continue; std::wstring t = n.substr(0, n.size() - 4); if (t == L"WinDeck" || t == L"WinPad" || t.find(L"Uninstall") != std::wstring::npos) continue; std::wstring q = std::wstring(d) + L"\\" + n; Add(GAMES, t, q, L"", PadFor(t, q)); } while (FindNextFileW(h, &fd)); FindClose(h);
 }
 static void LoadLibrary_() {
     for (auto& e : g_all) e.drop(); g_all.clear(); g_hidden.clear(); int ver = 1; std::vector<std::vector<std::string>> rows;
@@ -202,8 +201,8 @@ static void LoadLibrary_() {
         Entry* e; if (!p[2].compare(0, 6, "steam:")) { Entry n; n.id = g_nextId++; n.tab = STEAM; n.title = W16(p[1]); n.path = W16(p[2]); n.app = (uint32_t)atoll(p[2].c_str() + 6); n.args = W16(p[3]); n.pad = W16(p[4]); g_all.push_back(n); e = &g_all.back(); } else if (!p[2].compare(0, 7, "folder:")) { Entry n; n.id = g_nextId++; n.tab = atoi(p[0].c_str()) == 1 ? APPS : GAMES; n.title = W16(p[1]); n.path = W16(p[2]); n.fold = std::max(1, atoi(p[2].c_str() + 7)); g_all.push_back(n); e = nullptr; } else e = Add(atoi(p[0].c_str()) == 1 ? APPS : GAMES, W16(p[1]), W16(p[2]), W16(p[3]), W16(p[4]), true);
         if (e) { e->opts = ParseOpts(W16(p[5])); e->env = W16(p[6]); e->exe = W16(p[7]); e->mins = atoi(p[8].c_str()); e->last = atoll(p[9].c_str()); e->dir = atoi(p[10].c_str()); if (ver < 2 && e->tab == GAMES && e->pad == L"fps_shooter") e->pad = PadFor(e->title, e->path); }
     }
-    Add(APPS, L"UEFI Helper", L"C:\\Program Files\\Cerro\\UEFIHelper\\UEFIHelper.exe");
-    Add(APPS, TR(L"Phone Controls", L"Управление телефоном"), L"C:\\cerro\\panel\\cerropanel.exe", L"open"); Add(APPS, TR(L"Phone", L"Телефон"), L"C:\\cerro\\phone\\CerroPhone.exe"); Add(APPS, TR(L"Remote", L"Пульт ДУ"), L"C:\\cerro\\remote\\remote.exe");
+    Add(APPS, L"UEFI Helper", L"C:\\nubia\\apps\\UEFIHelper\\UEFIHelper.exe");
+    Add(APPS, TR(L"Phone Controls", L"Управление телефоном"), kPanel, L"open"); Add(APPS, TR(L"Phone", L"Телефон"), kPhone);
     Add(APPS, L"Microsoft Edge", L"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"); Shortcuts(CSIDL_DESKTOPDIRECTORY); Shortcuts(CSIDL_COMMON_DESKTOPDIRECTORY);
     WIN32_FIND_DATAW a, b; HANDLE h = FindFirstFileW(L"C:\\Games\\*", &a);
     if (h != INVALID_HANDLE_VALUE) { do if ((a.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && a.cFileName[0] != L'.') { std::wstring d = std::wstring(L"C:\\Games\\") + a.cFileName; HANDLE g = FindFirstFileW((d + L"\\*.exe").c_str(), &b); if (g != INVALID_HANDLE_VALUE) { Add(GAMES, a.cFileName, d + L"\\" + b.cFileName, L"", PadFor(a.cFileName, b.cFileName)); FindClose(g); } } while (FindNextFileW(h, &a)); FindClose(h); }
@@ -309,7 +308,7 @@ static void Execute() {
     }
     switch (e->act) {
     case A_DEFAULTS: OpenPage(0); break; case A_DESKTOP: Desktop(); break; case A_GAMEMODE: regSet(L"GameMode", !SysOn(A_GAMEMODE)); g_gmBefore = -1; break; case A_OVERLAY: regSet(L"TempOverlay", !SysOn(A_OVERLAY)); break; case A_AUTOSTART: SetAutostart(!Autostart()); break;
-    case A_PAD: if (PadWnd()) ClosePad(); else LaunchPad(L"fps_shooter"); break; case A_PANEL: ShellExecuteW(nullptr, L"open", L"C:\\cerro\\panel\\cerropanel.exe", L"open", nullptr, SW_SHOWNORMAL); break;
+    case A_PAD: if (PadWnd()) ClosePad(); else LaunchPad(L"fps_shooter"); break; case A_PANEL: ShellExecuteW(nullptr, L"open", kPanel, L"open", nullptr, SW_SHOWNORMAL); break;
     case A_FILES: if (auto* r = RunOf(e)) { if (!r->windows().empty()) Resume(r); } else Start(e->id, false, e->title, L"C:\\Windows\\explorer.exe", L"C:\\", L""); break;
     case A_RESTART: case A_POWEROFF: if (now() < g_confirmTill) Power(e->act == A_RESTART ? L"/r /t 0" : L"/s /t 0"); else g_confirmTill = now() + 4; break;
     }
@@ -386,7 +385,7 @@ static LRESULT CALLBACK Proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     case WM_TRAY:
         if (LOWORD(l) == WM_LBUTTONUP || LOWORD(l) == NIN_SELECT) Console();
         else if (LOWORD(l) == WM_RBUTTONUP || LOWORD(l) == WM_CONTEXTMENU) {
-            HMENU q = CreatePopupMenu(); AppendMenuW(q, MF_STRING, 1, TR(L"Open CerroHub", L"Открыть CerroHub")); AppendMenuW(q, MF_STRING, 2, TR(L"Touch gamepad", L"Сенсорный геймпад")); AppendMenuW(q, MF_SEPARATOR, 0, nullptr); AppendMenuW(q, MF_STRING, 3, TR(L"Exit", L"Выход")); POINT p; GetCursorPos(&p); SetForegroundWindow(h);
+            HMENU q = CreatePopupMenu(); AppendMenuW(q, MF_STRING, 1, TR(L"Open WinDeck", L"Открыть WinDeck")); AppendMenuW(q, MF_STRING, 2, TR(L"Touch gamepad", L"Сенсорный геймпад")); AppendMenuW(q, MF_SEPARATOR, 0, nullptr); AppendMenuW(q, MF_STRING, 3, TR(L"Exit", L"Выход")); POINT p; GetCursorPos(&p); SetForegroundWindow(h);
             int c = TrackPopupMenu(q, TPM_RETURNCMD | TPM_NONOTIFY, p.x, p.y, 0, h, nullptr); DestroyMenu(q); if (c == 1) Console(); else if (c == 2) { if (PadWnd()) ClosePad(); else LaunchPad(L"fps_shooter"); } else if (c == 3) Quit();
         } return 0;
     case WM_ENDSESSION: if (w) { ClosePad(); sys::restoreServices(); Unsettle(); } return 0;
@@ -406,7 +405,7 @@ static void Tick() {
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmd, int) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED); (void)cmd;
     wchar_t b[MAX_PATH] = {}; GetModuleFileNameW(nullptr, b, MAX_PATH); g_exe = b; g_dir = g_exe.substr(0, g_exe.find_last_of(L'\\'));
-    if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr, 0, b))) { std::wstring d = std::wstring(b) + L"\\CerroHub"; CreateDirectoryW(d.c_str(), nullptr); g_covers = d + L"\\covers"; CreateDirectoryW(g_covers.c_str(), nullptr); g_cfg = d + L"\\library.ini"; g_notifs = d + L"\\notifications.tsv"; sys::g_svcFile = d + L"\\stopped-services.txt"; steam::g_file = d + L"\\steam.dat"; steam::g_cmdDir = d + L"\\steamcmd"; steam::g_depotDir = d + L"\\depot"; steam::g_gamesDir = d + L"\\games"; steam::g_sizeFile = d + L"\\steam-sizes.txt"; steam::loadSizes(); } else { g_covers = g_dir + L"\\covers"; g_cfg = g_dir + L"\\library.ini"; g_notifs = g_dir + L"\\notifications.tsv"; sys::g_svcFile = g_dir + L"\\stopped-services.txt"; steam::g_cmdDir = g_dir + L"\\steamcmd"; steam::g_depotDir = g_dir + L"\\depot"; steam::g_gamesDir = g_dir + L"\\games"; steam::g_sizeFile = g_dir + L"\\steam-sizes.txt"; steam::loadSizes(); }
+    if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr, 0, b))) { std::wstring d = dataDir(b); g_covers = d + L"\\covers"; CreateDirectoryW(g_covers.c_str(), nullptr); g_cfg = d + L"\\library.ini"; g_notifs = d + L"\\notifications.tsv"; sys::g_svcFile = d + L"\\stopped-services.txt"; steam::g_file = d + L"\\steam.dat"; steam::g_cmdDir = d + L"\\steamcmd"; steam::g_depotDir = d + L"\\depot"; steam::g_gamesDir = d + L"\\games"; steam::g_sizeFile = d + L"\\steam-sizes.txt"; steam::loadSizes(); } else { g_covers = g_dir + L"\\covers"; g_cfg = g_dir + L"\\library.ini"; g_notifs = g_dir + L"\\notifications.tsv"; sys::g_svcFile = g_dir + L"\\stopped-services.txt"; steam::g_cmdDir = g_dir + L"\\steamcmd"; steam::g_depotDir = g_dir + L"\\depot"; steam::g_gamesDir = g_dir + L"\\games"; steam::g_sizeFile = g_dir + L"\\steam-sizes.txt"; steam::loadSizes(); }
     D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, __uuidof(ID2D1Factory1), nullptr, reinterpret_cast<void**>(&g_d2d)); K.init();
 #ifdef CUI_SHOT
     return Shots(cmd);
@@ -420,7 +419,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmd, int) {
     { std::wstring c = L"\"" + g_exe + L"\" --guard " + std::to_wstring(GetCurrentProcessId()); STARTUPINFOW s = { sizeof(s) }; PROCESS_INFORMATION p; if (CreateProcessW(g_exe.c_str(), &c[0], nullptr, nullptr, FALSE, DETACHED_PROCESS, nullptr, nullptr, &s, &p)) { CloseHandle(p.hThread); CloseHandle(p.hProcess); } }
     SetUnhandledExceptionFilter(Crash); EnableMouseInPointer(TRUE); g_tbMsg = RegisterWindowMessageW(L"TaskbarCreated");
     WNDCLASSW wc = {}; wc.lpfnWndProc = Proc; wc.hInstance = inst; wc.lpszClassName = kHubClass; wc.hCursor = LoadCursorW(nullptr, IDC_ARROW); wc.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(1)); wc.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH); RegisterClassW(&wc);
-    g_wnd = CreateWindowExW(0, kHubClass, L"CerroHub", WS_POPUP, 0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN), nullptr, nullptr, inst, nullptr); if (!g_wnd) return 1;
+    g_wnd = CreateWindowExW(0, kHubClass, L"WinDeck", WS_POPUP, 0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN), nullptr, nullptr, inst, nullptr); if (!g_wnd) return 1;
     BOOL off = FALSE; for (auto f : { FEEDBACK_TOUCH_CONTACTVISUALIZATION, FEEDBACK_TOUCH_TAP, FEEDBACK_TOUCH_PRESSANDHOLD, FEEDBACK_TOUCH_RIGHTTAP }) SetWindowFeedbackSetting(g_wnd, f, 0, sizeof(off), &off);
     steam::g_to = g_wnd; steam::g_msg = WM_STEAM; Unsettle(); EnsureBar();
     if (steam::restore()) sys::bg([] {
@@ -431,7 +430,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmd, int) {
         }
     });
     ScanPads(); LoadLibrary_(); Filter(); ShowWindow(g_wnd, SW_SHOW); sys::front(g_wnd);
-    g_nid.cbSize = sizeof(g_nid); g_nid.hWnd = g_wnd; g_nid.uID = 1; g_nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP; g_nid.uCallbackMessage = WM_TRAY; g_nid.hIcon = wc.hIcon; lstrcpynW(g_nid.szTip, L"CerroHub", 128); Shell_NotifyIconW(NIM_ADD, &g_nid);
+    g_nid.cbSize = sizeof(g_nid); g_nid.hWnd = g_wnd; g_nid.uID = 1; g_nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP; g_nid.uCallbackMessage = WM_TRAY; g_nid.hIcon = wc.hIcon; lstrcpynW(g_nid.szTip, L"WinDeck", 128); Shell_NotifyIconW(NIM_ADD, &g_nid);
     sys::bg([] { sys::restoreServices(); sys::waitLogon(); if (g_console) sys::stopShell(); g_guard = true; });   // если прошлый раз прервался, службы ещё стоят
     MSG q; double tick = 0; bool more = true;
     for (;;) {

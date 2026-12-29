@@ -1,13 +1,13 @@
 /*
- * CerroBar - верхняя плашка звонков, SMS и системных уведомлений поверх CerroHub и игр.
+ * WinBar - верхняя плашка звонков, SMS и системных уведомлений поверх WinDeck и игр.
  *
  * - Слоистое окно не забирает фокус (WS_EX_NOACTIVATE | WS_EX_TOPMOST) и существует ровно в размер плашки:
  *   вне её касания уходят напрямую в игру без задержки.
  * - Когда ничего нет, окно скрыто и не тратит ресурсы.
- * - Принимает состояние вызова и SMS от CerroPhone через WM_COPYDATA (0xCE11/0xCE13/0xCE14),
+ * - Принимает состояние вызова и SMS от QmiPhone через WM_COPYDATA (0xCE11/0xCE13/0xCE14),
  *   команды обратно - 0xCE12.
  * - Отслеживает системные уведомления Windows (wpndatabase.db через встроенный winsqlite3.dll),
- *   когда проводник закрыт или запущена игра, и сохраняет историю в %APPDATA%\CerroHub\notifications.tsv.
+ *   когда проводник закрыт или запущена игра, и сохраняет историю в %APPDATA%\WinDeck\notifications.tsv.
  */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -21,10 +21,10 @@
 #include <ctime>
 #include <deque>
 #include <mutex>
-#include "cerroui/cui.h"
+#include "ui/cui.h"
 using namespace ui;
 
-static const wchar_t* kBarClass = L"CerroBarOverlay";
+static const wchar_t* kBarClass = L"WinBarOverlay";
 enum : ULONG_PTR { CD_CALL = 0xCE11, CD_CMD = 0xCE12, CD_SMS = 0xCE13, CD_NOTE = 0xCE14 };
 enum CallState { CS_NONE, CS_RINGING, CS_DIALING, CS_TALK };
 
@@ -115,14 +115,14 @@ static bool ShouldShowVisual(const std::wstring& kind, bool demo) {
     return true;
 }
 
-// ---- история уведомлений (%APPDATA%\CerroHub\notifications.tsv) ----
+// ---- история уведомлений (%APPDATA%\WinDeck\notifications.tsv) ----
 static void SetUnreadReg(int n) {
     DWORD v = (DWORD)std::max(0, n);
-    RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\Cerro", L"NotifUnread", REG_DWORD, &v, 4);
+    RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\WinDeck", L"NotifUnread", REG_DWORD, &v, 4);
 }
 static int GetUnreadReg() {
     DWORD v = 0, s = 4;
-    return RegGetValueW(HKEY_CURRENT_USER, L"Software\\Cerro", L"NotifUnread", RRF_RT_REG_DWORD, nullptr, &v, &s) ? 0 : (int)v;
+    return RegGetValueW(HKEY_CURRENT_USER, L"Software\\WinDeck", L"NotifUnread", RRF_RT_REG_DWORD, nullptr, &v, &s) ? 0 : (int)v;
 }
 static void AppendHistory(const std::wstring& kind, const std::wstring& app, const std::wstring& title, const std::wstring& body, const std::wstring& who) {
     if (g_histFile.empty()) return;
@@ -147,10 +147,10 @@ static void AppendHistory(const std::wstring& kind, const std::wstring& app, con
         MoveFileExW(tmp.c_str(), g_histFile.c_str(), MOVEFILE_REPLACE_EXISTING);
     }
     SetUnreadReg(GetUnreadReg() + 1);
-    if (HWND h = FindWindowW(L"CerroHubLauncher", nullptr)) PostMessageW(h, WM_NULL, 0, 0);
+    if (HWND h = FindWindowW(L"WinDeckLauncher", nullptr)) PostMessageW(h, WM_NULL, 0, 0);
 }
 
-// ---- отправка команд в CerroPhone ----
+// ---- отправка команд в QmiPhone ----
 static void SendPhone(const std::wstring& payload) {
     HWND dst = g_phone && IsWindow(g_phone) ? g_phone : FindWindowW(nullptr, TR(L"Phone", L"Телефон"));
     if (!dst) return;
@@ -278,7 +278,7 @@ static std::wstring friendlyApp(const std::string& id) {
     if (lo.find("defender") != std::string::npos || lo.find("security") != std::string::npos) return TR(L"Security", L"Безопасность");
     if (lo.find("usb") != std::string::npos) return L"USB";
     if (lo.find("lowdisk") != std::string::npos) return TR(L"Storage", L"Память");
-    if (lo.find("cerrophone") != std::string::npos) return L"__CERROPHONE__";
+    if (lo.find("qmiphone") != std::string::npos) return L"__QMIPHONE__";
     // Обрезаем путь или AUMID до читаемого имени
     size_t s = id.find_last_of("\\!/");
     std::string nm = s == std::string::npos ? id : id.substr(s + 1);
@@ -294,7 +294,7 @@ struct Poll {
         if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, 0, la)))
             dbPath = std::wstring(la) + L"\\Microsoft\\Windows\\Notifications\\wpndatabase.db";
         GetTempPathW(MAX_PATH, tp);
-        tmpPath = std::wstring(tp) + L"cerrobar_wpn.db";
+        tmpPath = std::wstring(tp) + L"winbar_wpn.db";
     }
     ULONGLONG sig() const {
         ULONGLONG r = 0;
@@ -331,9 +331,9 @@ struct Poll {
                         const void* bl = s_blob(st, 2); int nb = s_bytes(st, 2);
                         if (!bl || nb <= 0) continue;
                         std::string xml((const char*)bl, nb);
-                        if (xml.find("CerroPhone") != std::string::npos) continue; // уже пришло напрямую
+                        if (xml.find("QmiPhone") != std::string::npos) continue; // уже пришло напрямую
                         std::wstring app = friendlyApp(handler);
-                        if (app == L"__CERROPHONE__") continue;
+                        if (app == L"__QMIPHONE__") continue;
                         std::wstring title, body; parseToastXml(xml, title, body);
                         if (title.empty() && body.empty()) continue;
                         if (title.empty()) { title = app; }
@@ -412,7 +412,7 @@ static void DrawCard(float cw, float ch, float a, float yOff) {
     R p = { (W - cw) / 2, 10 + yOff, cw, ch };
     float rad = (g_call.st == CS_TALK || g_call.st == CS_DIALING) && !g_expanded ? 29.f : 22.f;
     Reg(Z_CARD, p);
-    // Мягкая тень + тёмная панель в стиле UEFI/CerroHub
+    // Мягкая тень + тёмная панель в стиле UEFI/WinDeck
     K.box(p.in(-2).mv(0, 3), rad + 2, fade(Black, .38f * a));
     K.box(p, rad, fade(hex(0x131316), .96f * a));
     K.ring(p.in(.5f), rad, fade(White, .12f * a));
@@ -725,13 +725,13 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmd, int) {
     }
     wchar_t ap[MAX_PATH] = {};
     if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr, 0, ap))) {
-        g_dataDir = std::wstring(ap) + L"\\CerroHub"; CreateDirectoryW(g_dataDir.c_str(), nullptr);
+        g_dataDir = dataDir(ap);
         g_histFile = g_dataDir + L"\\notifications.tsv";
     }
     if (!InitD2D()) return 2;
     WNDCLASSW wc = {}; wc.lpfnWndProc = Proc; wc.hInstance = inst; wc.lpszClassName = kBarClass; wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     RegisterClassW(&wc);
-    g_wnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, kBarClass, L"CerroBar", WS_POPUP, 0, 0, 16, 16, nullptr, nullptr, inst, nullptr);
+    g_wnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, kBarClass, L"WinBar", WS_POPUP, 0, 0, 16, 16, nullptr, nullptr, inst, nullptr);
     if (!g_wnd) return 1;
     if (auto fb = (BOOL(WINAPI*)(HWND, FEEDBACK_TYPE, DWORD, UINT32, const void*))(void*)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowFeedbackSetting")) {
         BOOL off = FALSE; for (auto f : { FEEDBACK_TOUCH_CONTACTVISUALIZATION, FEEDBACK_TOUCH_TAP, FEEDBACK_TOUCH_DOUBLETAP, FEEDBACK_TOUCH_PRESSANDHOLD, FEEDBACK_TOUCH_RIGHTTAP }) fb(g_wnd, f, 0, sizeof(off), &off);

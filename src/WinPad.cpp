@@ -1,11 +1,11 @@
 /*
- * CerroPad - сенсорный геймпад поверх игры. Стиль общий с CerroHub (cerroui/cui.h).
+ * WinPad - сенсорный геймпад поверх игры. Стиль общий с WinDeck (ui/cui.h).
  *
  * - Слоистое окно не забирает фокус; там, где ничего не нарисовано, касания уходят в игру.
  * - Перерисовывается только изменившийся участок, а нажатие отправляется в игру до рисования.
  * - Ввод скан-кодами (DirectInput, DX9-12), настоящий мультитач через WM_POINTER.
  * - Редактор: перетаскивание с привязкой, карточка настроек у самой кнопки, выбор клавиши на экранной клавиатуре.
- * - Раскладки: %APPDATA%\CerroHub\profiles\*.cfg, формат прежний.
+ * - Раскладки: %APPDATA%\WinDeck\profiles\*.cfg, формат прежний.
  */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -15,12 +15,12 @@
 #include <dwmapi.h>
 #include <cstdio>
 #include <cstring>
-#include "cerroui/cui.h"
+#include "ui/cui.h"
 #include "pad_names.h"
 #include "pad_game.h"
 using namespace ui;
 
-static const wchar_t* kClass = L"CerroPadOverlay";
+static const wchar_t* kClass = L"WinPadOverlay";
 enum Type { BUTTON, STICK, LOOK, DPAD };
 
 // ---- клавиши: код (отрицательный - мышь), подпись, имя в файле раскладки ----
@@ -72,12 +72,12 @@ static std::wstring W16(const std::string& s) { int n = MultiByteToWideChar(CP_U
 static std::string U8(const std::wstring& s) { int n = WideCharToMultiByte(CP_UTF8, 0, s.c_str(), (int)s.size(), nullptr, 0, nullptr, nullptr); std::string o(n, 0); if (n) WideCharToMultiByte(CP_UTF8, 0, s.c_str(), (int)s.size(), &o[0], n, nullptr, nullptr); return o; }
 static std::wstring ProfPath(const std::wstring& n) { return g_profDir + L"\\" + n + L".cfg"; }
 static void Defaults() {
-    wchar_t a[MAX_PATH] = {}; std::wstring b = SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr, 0, a)) ? std::wstring(a) + L"\\CerroHub" : L"."; CreateDirectoryW(b.c_str(), nullptr); g_profDir = b + L"\\profiles"; g_ini = b + L"\\pad.ini"; CreateDirectoryW(g_profDir.c_str(), nullptr);
+    wchar_t a[MAX_PATH] = {}; std::wstring b = SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr, 0, a)) ? dataDir(a) : L"."; g_profDir = b + L"\\profiles"; g_ini = b + L"\\pad.ini"; CreateDirectoryW(g_profDir.c_str(), nullptr);
     auto put = [](PCWSTR n, const char* t) { if (GetFileAttributesW(ProfPath(n).c_str()) != INVALID_FILE_ATTRIBUTES) return; if (FILE* f = _wfopen(ProfPath(n).c_str(), L"wb")) { fputs(t, f); fclose(f); } };
-    put(L"fps_shooter", "# CerroPad Profile: FPS / Shooter\nLSTICK,MOVE,0.14,0.72,0.135,W:S:A:D:SHIFT\nRPAD,LOOK,0.72,0.52,0.20,1.7\nBUTTON,FIRE,0.88,0.68,0.085,LMB\nBUTTON,FIRE2,0.10,0.34,0.068,LMB\nBUTTON,AIM,0.88,0.44,0.068,RMB\nBUTTON,JUMP,0.77,0.83,0.066,SPACE\nBUTTON,CROUCH,0.66,0.85,0.056,CTRL\nBUTTON,RELOAD,0.77,0.60,0.056,R\nBUTTON,USE,0.66,0.62,0.054,E\nDPAD,1-4,0.28,0.82,0.085,1:3:2:4\nBUTTON,TAB,0.40,0.12,0.044,TAB\nBUTTON,ESC,0.60,0.12,0.044,ESC\n");
-    put(L"action_rpg", "# CerroPad Profile: Action / RPG\nLSTICK,MOVE,0.14,0.72,0.135,W:S:A:D:SHIFT\nRPAD,CAM,0.70,0.46,0.19,1.5\nBUTTON,A,0.83,0.84,0.064,SPACE\nBUTTON,B,0.91,0.71,0.064,CTRL\nBUTTON,X,0.75,0.71,0.064,LMB\nBUTTON,Y,0.83,0.58,0.064,E\nBUTTON,L1,0.10,0.26,0.058,Q\nBUTTON,R1,0.90,0.26,0.058,RMB\nBUTTON,TAB,0.40,0.12,0.044,TAB\nBUTTON,ESC,0.60,0.12,0.044,ESC\n");
-    put(L"racing", "# CerroPad Profile: Racing\nBUTTON,LEFT,0.10,0.75,0.095,A\nBUTTON,RIGHT,0.25,0.75,0.095,D\nBUTTON,GAS,0.89,0.72,0.100,W\nBUTTON,BRAKE,0.74,0.78,0.082,S\nBUTTON,NITRO,0.89,0.45,0.068,SPACE\nBUTTON,DRIFT,0.75,0.52,0.062,SHIFT\nBUTTON,CAM,0.14,0.34,0.054,C\nBUTTON,ESC,0.60,0.12,0.044,ESC\n");
-    put(L"platformer_2d", "# CerroPad Profile: 2D / Platformer\nDPAD,MOVE,0.15,0.72,0.135,UP:DOWN:LEFT:RIGHT\nBUTTON,JUMP,0.86,0.78,0.075,SPACE\nBUTTON,ATK,0.74,0.70,0.070,Z\nBUTTON,DASH,0.86,0.55,0.066,X\nBUTTON,SPEC,0.74,0.48,0.062,C\nBUTTON,ESC,0.60,0.12,0.044,ESC\n");
+    put(L"fps_shooter", "# WinPad Profile: FPS / Shooter\nLSTICK,MOVE,0.14,0.72,0.135,W:S:A:D:SHIFT\nRPAD,LOOK,0.72,0.52,0.20,1.7\nBUTTON,FIRE,0.88,0.68,0.085,LMB\nBUTTON,FIRE2,0.10,0.34,0.068,LMB\nBUTTON,AIM,0.88,0.44,0.068,RMB\nBUTTON,JUMP,0.77,0.83,0.066,SPACE\nBUTTON,CROUCH,0.66,0.85,0.056,CTRL\nBUTTON,RELOAD,0.77,0.60,0.056,R\nBUTTON,USE,0.66,0.62,0.054,E\nDPAD,1-4,0.28,0.82,0.085,1:3:2:4\nBUTTON,TAB,0.40,0.12,0.044,TAB\nBUTTON,ESC,0.60,0.12,0.044,ESC\n");
+    put(L"action_rpg", "# WinPad Profile: Action / RPG\nLSTICK,MOVE,0.14,0.72,0.135,W:S:A:D:SHIFT\nRPAD,CAM,0.70,0.46,0.19,1.5\nBUTTON,A,0.83,0.84,0.064,SPACE\nBUTTON,B,0.91,0.71,0.064,CTRL\nBUTTON,X,0.75,0.71,0.064,LMB\nBUTTON,Y,0.83,0.58,0.064,E\nBUTTON,L1,0.10,0.26,0.058,Q\nBUTTON,R1,0.90,0.26,0.058,RMB\nBUTTON,TAB,0.40,0.12,0.044,TAB\nBUTTON,ESC,0.60,0.12,0.044,ESC\n");
+    put(L"racing", "# WinPad Profile: Racing\nBUTTON,LEFT,0.10,0.75,0.095,A\nBUTTON,RIGHT,0.25,0.75,0.095,D\nBUTTON,GAS,0.89,0.72,0.100,W\nBUTTON,BRAKE,0.74,0.78,0.082,S\nBUTTON,NITRO,0.89,0.45,0.068,SPACE\nBUTTON,DRIFT,0.75,0.52,0.062,SHIFT\nBUTTON,CAM,0.14,0.34,0.054,C\nBUTTON,ESC,0.60,0.12,0.044,ESC\n");
+    put(L"platformer_2d", "# WinPad Profile: 2D / Platformer\nDPAD,MOVE,0.15,0.72,0.135,UP:DOWN:LEFT:RIGHT\nBUTTON,JUMP,0.86,0.78,0.075,SPACE\nBUTTON,ATK,0.74,0.70,0.070,Z\nBUTTON,DASH,0.86,0.55,0.066,X\nBUTTON,SPEC,0.74,0.48,0.062,C\nBUTTON,ESC,0.60,0.12,0.044,ESC\n");
 }
 static void Scan() { g_profs.clear(); WIN32_FIND_DATAW d; HANDLE h = FindFirstFileW((g_profDir + L"\\*.cfg").c_str(), &d); if (h != INVALID_HANDLE_VALUE) { do { std::wstring n = d.cFileName; if (n.size() > 4) g_profs.push_back(n.substr(0, n.size() - 4)); } while (FindNextFileW(h, &d)); FindClose(h); } auto rank = [](const std::wstring& s) { const wchar_t* o[] = { L"fps_shooter", L"action_rpg", L"racing", L"platformer_2d" }; for (int i = 0; i < 4; i++) if (s == o[i]) return i; return 4; }; std::sort(g_profs.begin(), g_profs.end(), [&](auto& a, auto& b) { int x = rank(a), y = rank(b); return x != y ? x < y : a.size() != b.size() ? a.size() < b.size() : a < b; }); }
 static bool Load(const std::wstring& n) {
@@ -91,7 +91,7 @@ static bool Load(const std::wstring& n) {
     fclose(f); return true;
 }
 static void Save() {
-    FILE* f = _wfopen(ProfPath(g_prof).c_str(), L"wb"); if (!f) return; fprintf(f, "# CerroPad Profile: %s\n", U8(g_prof).c_str());
+    FILE* f = _wfopen(ProfPath(g_prof).c_str(), L"wb"); if (!f) return; fprintf(f, "# WinPad Profile: %s\n", U8(g_prof).c_str());
     for (auto& c : g_c) { std::string l = U8(c.label); static const char* tn[] = { "BUTTON", "LSTICK", "RPAD", "DPAD" }; fprintf(f, "%s,%s,%.3f,%.3f,%.3f,", tn[c.type], l.c_str(), c.nx, c.ny, c.nr); if (c.type == BUTTON) fprintf(f, "%s%s\n", VkCfg(c.vk).c_str(), c.toggle ? ",TOGGLE" : ""); else if (c.type == LOOK) fprintf(f, "%.2f\n", c.sens); else fprintf(f, "%s:%s:%s:%s:%s\n", VkCfg(c.dir[0]).c_str(), VkCfg(c.dir[1]).c_str(), VkCfg(c.dir[2]).c_str(), VkCfg(c.dir[3]).c_str(), VkCfg(c.dir[4]).c_str()); } fclose(f);
 }
 static void NewProfile() { Scan(); for (int n = 1; n < 100; n++) { std::wstring s = L"custom_" + std::to_wstring(n); if (std::find(g_profs.begin(), g_profs.end(), s) == g_profs.end()) { g_prof = s; Save(); Scan(); return; } } }
@@ -150,7 +150,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmd, int) {
     if (!Load(want) && !g_profs.empty()) Load(g_profs[0]);
     if (barMode) { g_barOnly = true; g_hidden = true; g_mtab = 0; }
     WNDCLASSW wc = {}; wc.lpfnWndProc = Proc; wc.hInstance = inst; wc.lpszClassName = kClass; wc.hCursor = LoadCursorW(nullptr, IDC_ARROW); RegisterClassW(&wc);
-    g_wnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, kClass, L"CerroPad", WS_POPUP, 0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN), nullptr, nullptr, inst, nullptr); if (!g_wnd) return 1;
+    g_wnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, kClass, L"WinPad", WS_POPUP, 0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN), nullptr, nullptr, inst, nullptr); if (!g_wnd) return 1;
     if (auto fb = (BOOL(WINAPI*)(HWND, FEEDBACK_TYPE, DWORD, UINT32, const void*))(void*)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowFeedbackSetting")) { BOOL off = FALSE; for (auto f : { FEEDBACK_TOUCH_CONTACTVISUALIZATION, FEEDBACK_TOUCH_TAP, FEEDBACK_TOUCH_DOUBLETAP, FEEDBACK_TOUCH_PRESSANDHOLD, FEEDBACK_TOUCH_RIGHTTAP }) fb(g_wnd, f, 0, sizeof(off), &off); }
     Surface(); Paint(); ShowWindow(g_wnd, SW_SHOWNOACTIVATE); SetTimer(g_wnd, 1, 1000, nullptr); MSG q; double last = now();
     for (;;) {

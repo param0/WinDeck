@@ -1,4 +1,4 @@
-// cui_zh.h - переводы интерфейса Cerro на упрощённый китайский (中文) для CerroHub, CerroPad, CerroBar и UEFI Helper.
+// cui_zh.h - переводы интерфейса WinDeck на упрощённый китайский (中文) для WinDeck, WinPad, WinBar и UEFI Helper.
 #pragma once
 #include <unordered_map>
 #include <string>
@@ -6,7 +6,7 @@
 namespace ui {
 inline PCWSTR trZh(PCWSTR en) {
     static const std::unordered_map<std::wstring, PCWSTR> m = {
-        // Вкладки и общие кнопки CerroHub
+        // Вкладки и общие кнопки WinDeck
         { L"Games", L"游戏" }, { L"Apps", L"应用" }, { L"System", L"系统" },
         { L"Play", L"启动" }, { L"Open", L"打开" }, { L"Add", L"添加" }, { L"Resume", L"继续" },
         { L"Starting…", L"正在启动…" }, { L"Running", L"运行中" }, { L"Desktop", L"桌面" },
@@ -21,7 +21,7 @@ inline PCWSTR trZh(PCWSTR en) {
         { L"Turn on", L"开启" }, { L"Turn off", L"关闭" }, { L"Show", L"显示" }, { L"Hide", L"隐藏" },
         { L"Go", L"前往" }, { L"Tap again", L"再按一次" }, { L"Tap again?", L"再按一次？" },
         { L"Done", L"完成" }, { L"Cancel", L"取消" }, { L"Refresh", L"刷新" }, { L"Settings", L"设置" },
-        { L"Exit", L"退出" }, { L"Open CerroHub", L"打开 CerroHub" },
+        { L"Exit", L"退出" }, { L"Open WinDeck", L"打开 WinDeck" },
         { L"Starting the desktop…", L"正在启动桌面…" }, { L"Nothing here yet", L"这里暂时为空" },
         // Панель и папки
         { L"Folder", L"文件夹" }, { L"New folder", L"新建文件夹" }, { L"Folder name", L"文件夹名称" },
@@ -39,7 +39,7 @@ inline PCWSTR trZh(PCWSTR en) {
         { L"Used by every game that has no setting of its own", L"用于未单独配置的游戏" },
         // Язык
         { L"Language", L"语言" }, { L"Interface language", L"界面语言" },
-        { L"Applies to CerroHub, CerroPad, CerroBar and UEFI Helper", L"同时应用于 CerroHub、CerroPad、CerroBar 和 UEFI Helper" },
+        { L"Applies to WinDeck, WinPad, WinBar and UEFI Helper", L"同时应用于 WinDeck、WinPad、WinBar 和 UEFI Helper" },
         { L"System (Auto)", L"跟随系统（自动）" }, { L"Auto", L"自动" },
         // Уведомления и звонки
         { L"Notifications", L"通知" }, { L"No notifications yet", L"暂无通知" },
@@ -99,7 +99,7 @@ inline PCWSTR trZh(PCWSTR en) {
         { L"Please wait…", L"请稍候…" }, { L"Loading your games…", L"正在加载游戏库…" },
         { L"No games in this library", L"游戏库中没有游戏" },
         { L"Steam account name", L"Steam 账号" }, { L"Password", L"密码" }, { L"Steam Guard code", L"Steam 令牌验证码" },
-        // CerroPad
+        // WinPad
         { L"Layout", L"布局" }, { L"New", L"新建" }, { L"Opacity", L"透明度" }, { L"Edit", L"编辑" },
         { L"Brightness", L"亮度" }, { L"Volume", L"音量" }, { L" Hz", L" Hz" },
         { L"CPU limit", L"CPU 温控" }, { L"Window", L"窗口" }, { L"Rotation", L"方向" },

@@ -1,4 +1,4 @@
-// hub_steam.h - Steam внутри WinDeck/CerroHub: вход по QR-коду или паролю через Steam3 CM WebSocket,
+// hub_steam.h - Steam внутри WinDeck: вход по QR-коду или паролю через Steam3 CM WebSocket,
 // список игр, размер до загрузки, нативная фоновая установка через ARM64 DepotDownloader (без UI Steam) и тихий запуск игр.
 // Ключ сеанса лежит в steam.dat, зашифрован Windows (DPAPI): прочесть его может только эта учётная запись на этом устройстве.
 #pragma once

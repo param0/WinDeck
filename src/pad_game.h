@@ -1,4 +1,4 @@
-// pad_game.h - быстрые игровые настройки и действия для боковой полоски CerroPad:
+// pad_game.h - быстрые игровые настройки и действия для боковой полоски WinPad:
 // яркость, громкость, частота экрана, игровой режим, предел CPU, монитор, подгонка окна, поворот, клавиатура, Esc, Alt+Enter, снимок, закрытие игры.
 #pragma once
 #include <mmdeviceapi.h>
@@ -121,7 +121,7 @@ inline bool screenshot() {
     std::wstring dir = SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_MYPICTURES, nullptr, 0, pic)) ? std::wstring(pic) + L"\\Screenshots" : L"C:\\Screenshots";
     CreateDirectoryW(dir.c_str(), nullptr);
     SYSTEMTIME st; GetLocalTime(&st);
-    wchar_t fn[MAX_PATH]; swprintf(fn, MAX_PATH, L"%ls\\Cerro-%04d%02d%02d-%02d%02d%02d.png", dir.c_str(), st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
+    wchar_t fn[MAX_PATH]; swprintf(fn, MAX_PATH, L"%ls\\WinDeck-%04d%02d%02d-%02d%02d%02d.png", dir.c_str(), st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
 
     IWICImagingFactory* f = nullptr; IWICStream* s = nullptr; IWICBitmapEncoder* e = nullptr; IWICBitmapFrameEncode* fr = nullptr; IPropertyBag2* pb = nullptr; bool ok = false;
     if (SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&f))) &&
@@ -136,23 +136,23 @@ inline bool screenshot() {
     return ok;
 }
 
-// ---- закрыть текущую игру (верхнее окно, не принадлежащее Cerro) ----
+// ---- закрыть текущую игру (верхнее окно, не из WinDeck) ----
 inline bool closeGame() {
     HWND fg = GetForegroundWindow();
-    auto isCerro = [](HWND h) {
+    auto isOurs = [](HWND h) {
         if (!h || !IsWindowVisible(h)) return true;
         wchar_t c[64] = {}; GetClassNameW(h, c, 64);
-        for (PCWSTR n : { L"CerroHubLauncher", L"CerroPadOverlay", L"CerroBarOverlay", L"CerroFit", L"CerroTemps", L"CerroPanel", L"Shell_TrayWnd", L"Progman", L"WorkerW" })
+        for (PCWSTR n : { L"WinDeckLauncher", L"WinPadOverlay", L"WinBarOverlay", L"WinDeckFit", L"CerroTemps", L"CerroPanel", L"Shell_TrayWnd", L"Progman", L"WorkerW" })
             if (!wcscmp(c, n)) return true;
         return false;
     };
-    if (!isCerro(fg)) { PostMessageW(fg, WM_CLOSE, 0, 0); return true; }
+    if (!isOurs(fg)) { PostMessageW(fg, WM_CLOSE, 0, 0); return true; }
     HWND found = nullptr;
     EnumWindows([](HWND h, LPARAM p) -> BOOL {
         if (!IsWindowVisible(h) || GetWindow(h, GW_OWNER)) return TRUE;
         LONG_PTR ex = GetWindowLongPtrW(h, GWL_EXSTYLE); if (ex & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)) return TRUE;
         wchar_t c[64] = {}; GetClassNameW(h, c, 64);
-        for (PCWSTR n : { L"CerroHubLauncher", L"CerroPadOverlay", L"CerroBarOverlay", L"CerroFit", L"CerroTemps", L"CerroPanel", L"Shell_TrayWnd", L"Progman", L"WorkerW" })
+        for (PCWSTR n : { L"WinDeckLauncher", L"WinPadOverlay", L"WinBarOverlay", L"WinDeckFit", L"CerroTemps", L"CerroPanel", L"Shell_TrayWnd", L"Progman", L"WorkerW" })
             if (!wcscmp(c, n)) return TRUE;
         *(HWND*)p = h; return FALSE;
     }, (LPARAM)&found);

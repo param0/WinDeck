@@ -1,4 +1,4 @@
-// cui.h - общий набор элементов Cerro: цвета меню UEFI, шрифты, пружины и рисование на Direct2D.
+// cui.h - общий набор элементов WinDeck: цвета меню UEFI, шрифты, пружины и рисование на Direct2D.
 // Всё рисуется в логических точках (96 на дюйм): плотность задаёт SetDpi цели, множителей в коде нет.
 #pragma once
 #ifndef _UNICODE
@@ -200,9 +200,20 @@ struct Pix {
 };
 inline ID2D1Bitmap* Img::bitmap(ID2D1RenderTarget* rt, bool dither) const { return Pix(*this, dither).bitmap(rt); }
 
-// ---- реестр Cerro и язык интерфейса (0=авто, 1=EN, 2=RU, 3=ZH) ----
-inline DWORD regGet(PCWSTR n, DWORD d) { DWORD v = d, c = 4; return RegGetValueW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Cerro", n, RRF_RT_REG_DWORD, nullptr, &v, &c) ? d : v; }
-inline void regSet(PCWSTR n, DWORD v) { HKEY k; if (!RegCreateKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Cerro", 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k, nullptr)) { RegSetValueExW(k, n, 0, REG_DWORD, (const BYTE*)&v, 4); RegCloseKey(k); } }
+// ---- где лежат данные и соседние программы ----
+static const wchar_t* const kPanel = L"C:\\nubia\\panel\\cerropanel.exe"; static const wchar_t* const kPhone = L"C:\\nubia\\apps\\QmiPhone\\QmiPhone.exe";
+inline std::wstring dataDir(const wchar_t* appData) {   // %APPDATA%\WinDeck; данные ранней версии переезжают сами
+    std::wstring d = std::wstring(appData) + L"\\WinDeck", o = std::wstring(appData) + L"\\CerroHub"; if (GetFileAttributesW(d.c_str()) == INVALID_FILE_ATTRIBUTES && !MoveFileW(o.c_str(), d.c_str())) CreateDirectoryW(d.c_str(), nullptr); return d;
+}
+inline std::wstring ownDir() { wchar_t b[MAX_PATH] = {}; GetModuleFileNameW(nullptr, b, MAX_PATH); std::wstring d = b; d.resize(d.find_last_of(L'\\')); return d; }
+inline std::wstring layersDir() {   // DXVK и VKD3D-Proton: рядом с программой или из комплекта для телефона
+    std::wstring d = ownDir() + L"\\gamedx"; return GetFileAttributesW((d + L"\\gamedx.ps1").c_str()) != INVALID_FILE_ATTRIBUTES ? d : L"C:\\nubia\\gamedx";
+}
+
+// ---- реестр и язык интерфейса (0=авто, 1=EN, 2=RU, 3=ZH) ----
+// Общие с панелью телефона ключи лежат в HKLM; без прав администратора настройки хранятся у пользователя
+inline DWORD regGet(PCWSTR n, DWORD d) { DWORD v = d, c = 4; if (!RegGetValueW(HKEY_CURRENT_USER, L"Software\\WinDeck", n, RRF_RT_REG_DWORD, nullptr, &v, &c)) return v; c = 4; return RegGetValueW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Cerro", n, RRF_RT_REG_DWORD, nullptr, &v, &c) ? d : v; }
+inline void regSet(PCWSTR n, DWORD v) { if (RegSetKeyValueW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Cerro", n, REG_DWORD, &v, 4)) RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\WinDeck", n, REG_DWORD, &v, 4); else RegDeleteKeyValueW(HKEY_CURRENT_USER, L"Software\\WinDeck", n); }
 inline int sysLang() {
     LANGID id = PRIMARYLANGID(GetUserDefaultUILanguage());
     return id == LANG_RUSSIAN ? 2 : id == LANG_CHINESE ? 3 : 1;

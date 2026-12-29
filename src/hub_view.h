@@ -1,4 +1,4 @@
-// hub_view.h - внешний вид и касания CerroHub. Все размеры в логических точках.
+// hub_view.h - внешний вид и касания WinDeck. Все размеры в логических точках.
 #pragma once
 
 // ---- раскладка ----
@@ -8,8 +8,8 @@ enum { H_TAB = 1, H_PLAY = 10, H_OPTS, H_DESK, H_SPW, H_BACK, H_BELL, H_LANG, H_
 static Spring g_playW, g_hero; static int g_hit = 0, g_hitDraw = 0; static bool g_drag = false; static float g_dx, g_dy, g_lx, g_base, g_vel; static double g_lt, g_downAt = 0, g_backAt = 0; static float g_bx = 0, g_by = 0; static int g_sheetMode = 0;   // 1 - выбор папки, 2 - уведомления, 3 - язык, 4 - загрузки Steam
 struct NotifItem { std::wstring tm, kind, app, title, body, who; };
 static std::vector<NotifItem> g_nlist;
-static int NotifUnread() { DWORD v = 0, s = 4; return RegGetValueW(HKEY_CURRENT_USER, L"Software\\Cerro", L"NotifUnread", RRF_RT_REG_DWORD, nullptr, &v, &s) ? 0 : (int)v; }
-static void ClearUnread() { DWORD v = 0; RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\Cerro", L"NotifUnread", REG_DWORD, &v, 4); }
+static int NotifUnread() { DWORD v = 0, s = 4; return RegGetValueW(HKEY_CURRENT_USER, L"Software\\WinDeck", L"NotifUnread", RRF_RT_REG_DWORD, nullptr, &v, &s) ? 0 : (int)v; }
+static void ClearUnread() { DWORD v = 0; RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\WinDeck", L"NotifUnread", REG_DWORD, &v, 4); }
 static void LoadNotifs() {
     g_nlist.clear();
     if (FILE* f = _wfopen(g_notifs.c_str(), L"rb")) {
@@ -82,7 +82,7 @@ static std::wstring MetaText(const Entry* e) {
     bool on = On(e->act);
     switch (e->act) {
     case A_DEFAULTS: return TR(L"Clocks, temperature and refresh rate for all games", L"Частоты, температура и частота экрана для всех игр"); case A_DESKTOP: return TR(L"Brings back Explorer and the taskbar", L"Вернёт проводник и панель задач"); case A_FILES: return TR(L"A single window, no desktop", L"Отдельное окно, без рабочего стола"); case A_GAMEMODE: return on ? TR(L"On. CPU and GPU at full clocks", L"Включён. CPU и GPU на полных частотах") : TR(L"Off. Clocks follow the load", L"Выключен. Частоты зависят от нагрузки");
-    case A_PAD: return on ? TR(L"On screen", L"На экране") : TR(L"Hidden", L"Скрыт"); case A_AUTOSTART: return on ? TR(L"On. CerroHub opens when Windows starts", L"Включён. CerroHub открывается вместе с Windows") : TR(L"Off", L"Выключен");
+    case A_PAD: return on ? TR(L"On screen", L"На экране") : TR(L"Hidden", L"Скрыт"); case A_AUTOSTART: return on ? TR(L"On. WinDeck opens when Windows starts", L"Включён. WinDeck открывается вместе с Windows") : TR(L"Off", L"Выключен");
     case A_OVERLAY: return on ? TR(L"On. Double-tap it to choose what it shows", L"Включён. Двойное нажатие по нему открывает выбор показателей") : TR(L"FPS, clocks and temperatures on top of games", L"FPS, частоты и температуры поверх игр"); case A_PANEL: return TR(L"Flashlight, mobile data, refresh rate", L"Фонарик, мобильные данные, частота экрана"); }
     return L"";
 }
@@ -171,7 +171,7 @@ static void RowAct(int id, bool prev) {
                 std::string u = U8(L"cmd=open\nwho=" + g_nlist[i].who);
                 COPYDATASTRUCT cd = { 0xCE12, (DWORD)u.size(), (void*)u.data() };
                 DWORD_PTR res = 0; SendMessageTimeoutW(ph, WM_COPYDATA, (WPARAM)g_wnd, (LPARAM)&cd, SMTO_ABORTIFHUNG, 400, &res);
-            } else ShellExecuteW(nullptr, L"open", L"C:\\cerro\\phone\\CerroPhone.exe", nullptr, L"C:\\cerro\\phone", SW_SHOWNORMAL);
+            } else ShellExecuteW(nullptr, L"open", kPhone, nullptr, nullptr, SW_SHOWNORMAL);
         }
         g_dirty = true; return;
     }
@@ -357,7 +357,7 @@ static void DrawSplash() {
     sys::Run* run = RunOf(e); bool seen = run && run->seen; if (seen && run->game) {   // вокруг игры - просто чёрное поле: случайное касание полосы не выбрасывает в хаб
         K.fill({ 0, 0, W, H }, fade(Black, t)); float q = (float)sat(2.5 - (now() - g_backAt)); if (g_backAt > 0 && q > 0) { float x = std::clamp(g_bx, 62.f, W - 62), y = std::clamp(g_by, 40.f, H - 70); K.disc(x, y, 30, fade(White, .16f * q)); K.glyph(0xE80F, x, y, 20, fade(T1, q)); K.text(TR(L"Tap again", L"Ещё раз"), { x - 60, y + 36, 120, 22 }, Text, 14, 600, fade(T1, q), Center); } return; }
     if (e->bAmb) g_dc->DrawBitmap(e->bAmb, R{ 0, 0, W, H }, .55f * t, D2D1_INTERPOLATION_MODE_LINEAR); DrawTile(*e, r, 1 - t, 1); if (!seen) { float p = .35f + .35f * (float)std::sin(now() * 4.5); K.ring(r.in(-7), Round(r) + 7, fade(T1, p * t), 2.4f); }
-    K.text(e->title, { 40, b.b() + 26, W - 80, 40 }, Display, 28, 600, fade(T1, t), Center); K.text(seen ? TR(L"Running. Tap to return to CerroHub", L"Запущено. Нажмите, чтобы вернуться в CerroHub") : TR(L"Starting…", L"Запускается…"), { 40, b.b() + 68, W - 80, 24 }, Text, 15, 400, fade(T2, t), Center);
+    K.text(e->title, { 40, b.b() + 26, W - 80, 40 }, Display, 28, 600, fade(T1, t), Center); K.text(seen ? TR(L"Running. Tap to return to WinDeck", L"Запущено. Нажмите, чтобы вернуться в WinDeck") : TR(L"Starting…", L"Запускается…"), { 40, b.b() + 68, W - 80, 24 }, Text, 15, 400, fade(T2, t), Center);
     if (run && run->game && g_stopped >= 0) { wchar_t q[128]; swprintf(q, 128, TR(L"Services stopped: %d   Memory free: %d.%d GB", L"Остановлено служб: %d   Свободно памяти: %d,%d ГБ"), g_stopped, g_freed / 1024, g_freed % 1024 * 10 / 1024); K.text(q, { 40, H - 62, W - 80, 22 }, Text, 13, 400, fade(T3, t), Center); }
 }
 static void Draw() {

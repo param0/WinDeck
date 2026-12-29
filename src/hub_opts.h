@@ -75,10 +75,10 @@ inline std::wstring realExe(const std::wstring& p) {
     for (PCWSTR t : { L"-Win64-Shipping.exe", L"-WinArm64-Shipping.exe", L"-Win32-Shipping.exe" }) for (PCWSTR b : { L"\\Binaries\\Win64\\", L"\\Binaries\\WinArm64\\", L"\\Binaries\\Win32\\" }) { std::wstring q = d + L"\\" + n + b + n + t; if (has(q)) return q; } return p;
 }
 
-// ---- слои Proton: DXVK и VKD3D-Proton кладёт рядом с игрой gamedx.ps1, список своих файлов - cerro-dx.txt ----
-inline bool protonHere(const std::wstring& exe) { return !exe.empty() && has(dirOf(exe) + L"\\cerro-dx.txt"); }
+// ---- слои Proton: DXVK и VKD3D-Proton кладёт рядом с игрой gamedx.ps1, список своих файлов - dx-vulkan.txt ----
+inline bool protonHere(const std::wstring& exe) { return !exe.empty() && has(dirOf(exe) + L"\\dx-vulkan.txt"); }
 inline bool protonToggle(const std::wstring& exe) {
-    std::wstring c = L"powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\\cerro\\gamedx\\gamedx.ps1 \"" + exe + L"\" -Quiet"; STARTUPINFOW s = { sizeof(s) }; PROCESS_INFORMATION p; bool was = protonHere(exe);
+    std::wstring c = L"powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + layersDir() + L"\\gamedx.ps1\" \"" + exe + L"\" -Quiet"; STARTUPINFOW s = { sizeof(s) }; PROCESS_INFORMATION p; bool was = protonHere(exe);
     if (!CreateProcessW(nullptr, &c[0], nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &s, &p)) return false; WaitForSingleObject(p.hProcess, 30000); CloseHandle(p.hThread); CloseHandle(p.hProcess); return protonHere(exe) != was;
 }
 inline std::string slurp(const std::wstring& p) { std::string s; if (FILE* f = _wfopen(p.c_str(), L"rb")) { char b[8192]; size_t n; while ((n = fread(b, 1, sizeof(b), f)) > 0) s.append(b, n); fclose(f); } return s; }
@@ -94,10 +94,10 @@ inline std::vector<std::string> dxvkLines(const Opts& o) {
     if ((v = OptV(o, L"gpu")) > 0 && v < 4) { static const char* id[][3] = { { "10de", "1c03", "NVIDIA GeForce GTX 1060 6GB" }, { "1002", "67df", "Radeon RX 580 Series" }, { "8086", "9a49", "Intel(R) Iris(R) Xe Graphics" } }; for (const char* a : { "dxgi", "d3d9" }) { std::string p = a; add((p + ".customVendorId").c_str(), id[v - 1][0]); add((p + ".customDeviceId").c_str(), id[v - 1][1]); add((p + ".customDeviceDesc").c_str(), std::string("\"") + id[v - 1][2] + "\""); } }
     return l;
 }
-// Файл dxvk.conf меняем, только если он наш (записан в cerro-dx.txt с той же суммой): чужие настройки игры не трогаем
+// Файл dxvk.conf меняем, только если он наш (записан в dx-vulkan.txt с той же суммой): чужие настройки игры не трогаем
 inline void writeConf(const std::wstring& exe, const Opts& o) {
-    std::wstring d = dirOf(exe), mk = d + L"\\cerro-dx.txt", cf = d + L"\\dxvk.conf"; std::string m = slurp(mk); if (m.empty()) return; std::string old = slurp(cf), s = slurp(L"C:\\cerro\\gamedx\\dxvk.conf"); size_t i = m.find("dxvk.conf|");
-    if (has(cf) && (i == std::string::npos || _strnicmp(m.c_str() + i + 10, sha256(old).c_str(), 64))) return; if (!s.empty() && s.back() != '\n') s += "\r\n"; auto l = dxvkLines(o); if (!l.empty()) s += "# CerroHub\r\n"; for (auto& x : l) s += x + "\r\n";
+    std::wstring d = dirOf(exe), mk = d + L"\\dx-vulkan.txt", cf = d + L"\\dxvk.conf"; std::string m = slurp(mk); if (m.empty()) return; std::string old = slurp(cf), s = slurp(layersDir() + L"\\dxvk.conf"); size_t i = m.find("dxvk.conf|");
+    if (has(cf) && (i == std::string::npos || _strnicmp(m.c_str() + i + 10, sha256(old).c_str(), 64))) return; if (!s.empty() && s.back() != '\n') s += "\r\n"; auto l = dxvkLines(o); if (!l.empty()) s += "# WinDeck\r\n"; for (auto& x : l) s += x + "\r\n";
     if (s == old || !spit(cf, s)) return; std::string row = "dxvk.conf|" + sha256(s); if (i == std::string::npos) { if (m.back() != '\n') m += "\r\n"; m += row + "\r\n"; } else m.replace(i, 74, row); spit(mk, m);
 }
 inline std::vector<std::pair<std::wstring, std::wstring>> envFor(const Opts& o, const std::wstring& extra) {
@@ -133,7 +133,7 @@ static const ArmTog kArm[] = {
 // Разрешение игры: программе, которой запрещено знать о масштабе, Windows сообщает уменьшенный экран и сама растягивает картинку.
 // Метка остаётся на файле, поэтому помним, что поставили её мы, и чужие настройки совместимости не снимаем
 inline void setRes(const std::wstring& exe, int res) {
-    if (exe.empty()) return; static const wchar_t* k = L"Software\\Cerro\\HubDpi"; bool ours = RegGetValueW(HKEY_CURRENT_USER, k, exe.c_str(), RRF_RT_REG_DWORD, nullptr, nullptr, nullptr) == ERROR_SUCCESS; if (!res && !ours) return;
+    if (exe.empty()) return; static const wchar_t* k = L"Software\\WinDeck\\Dpi"; bool ours = RegGetValueW(HKEY_CURRENT_USER, k, exe.c_str(), RRF_RT_REG_DWORD, nullptr, nullptr, nullptr) == ERROR_SUCCESS; if (!res && !ours) return;
     setLayers(exe, { L"DPIUNAWARE", L"HIGHDPIAWARE", L"GDIDPISCALING" }, !res ? nullptr : res == 100 ? L"HIGHDPIAWARE" : L"DPIUNAWARE"); DWORD one = 1; if (res) RegSetKeyValueW(HKEY_CURRENT_USER, k, exe.c_str(), REG_DWORD, &one, 4); else RegDeleteKeyValueW(HKEY_CURRENT_USER, k, exe.c_str());
 }
 inline int armPreset(const std::wstring& e) { return layer(e, L"ARM64SAFEEMULATION") ? 1 : layer(e, L"ARM64STRICTEXECUTION") ? 2 : layer(e, L"ARM64VERYSTRICTEXECUTION") ? 3 : 0; }

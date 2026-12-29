@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WinDeck · Game launcher, touch gamepad & notification bar</title>
+<meta name="description" content="Lightweight native Direct2D fullscreen game launcher, multi-touch on-screen gamepad, and focus-free notification bar for Windows 10/11 (x64 & ARM64).">
+<meta property="og:title" content="WinDeck — Game launcher, touch gamepad & notification bar">
+<meta property="og:image" content="https://param0.github.io/WinDeck/img/windeck-steam-en.webp">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='6' width='20' height='12' rx='6' fill='%230067c0'/%3E%3Cpath d='M7 10v4M5 12h4' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='11' r='1.2' fill='%23fff'/%3E%3Ccircle cx='18.2' cy='13' r='1.2' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="demo.css">
+<style>:root:not([data-lang=ru]) [lang=ru]:not(html), :root[data-lang=ru] [lang=en]:not(html) { display: none; }</style>
+<script>
+(() => { const r = document.documentElement, get = k => { try { return localStorage.getItem(k); } catch { return null; } }, q = new URLSearchParams(location.search).get("lang");
+  r.dataset.lang = r.lang = (q || get("lang") || navigator.language || "").toLowerCase().startsWith("ru") ? "ru" : "en"; r.dataset.theme = get("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); })();
+</script>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <b>WinDeck</b>
+  <nav><a href="#try"><span lang="ru">Попробовать</span><span lang="en">Try it</span></a><a href="#story"><span lang="ru">История</span><span lang="en">Story</span></a><a href="#look"><span lang="ru">Снимки</span><span lang="en">Pictures</span></a><a href="#inside"><span lang="ru">Подробности</span><span lang="en">Details</span></a><a href="#get"><span lang="ru">Скачать</span><span lang="en">Download</span></a><a href="#faq"><span lang="ru">Вопросы</span><span lang="en">Questions</span></a></nav>
+  <button type="button" id="lang"><span lang="ru">English</span><span lang="en">Русский</span></button>
+  <button type="button" id="theme" aria-label="Theme"><svg class="i" viewBox="0 0 24 24"><path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z"/></svg></button>
+</div></div>
+
+<header class="hero"><div class="wrap">
+  <h1><span lang="ru">WinDeck: игры, геймпад и уведомления</span><span lang="en">WinDeck: games, gamepad and alerts</span></h1>
+  <p class="lead soft" lang="ru">Три лёгкие нативные программы на Direct2D для Windows 10 и 11 (x64 и ARM64): полноэкранная библиотека игр, мультитач-геймпад поверх экрана и полоска уведомлений, не сбивающая игру.</p><p class="lead soft" lang="en">Three light native Direct2D programs for Windows 10 and 11 (x64 and ARM64): a full-screen game library, a multi-touch on-screen gamepad, and a notification bar that never steals focus from a game.</p>
+  <div class="acts"><a class="btn main" href="#get"><span lang="ru">Скачать</span><span lang="en">Download</span></a><a class="btn" href="#try"><span lang="ru">Попробовать здесь</span><span lang="en">Try it here</span></a><a class="btn" href="https://github.com/param0/WinDeck">GitHub</a></div>
+</div></header>
+
+<main class="wrap">
+<section id="try" style="padding-top:28px">
+  <div id="demo" class="demo deck" tabindex="0"></div>
+  <p class="hint" lang="ru">Листайте обложки, переключайте вкладки, а затем нажмите «Играть» на «Звездопаде» — запустится мини-игра с экранным стиком, кнопками A/X и всплывающим уведомлением.</p><p class="hint" lang="en">Scroll the covers, switch tabs, then press “Play” on Starfall to try a mini-game with the on-screen stick, A/X buttons and an incoming notification banner.</p>
+</section>
+
+<section id="story">
+  <h2><span lang="ru">Как это работает вживую</span><span lang="en">How it works in practice</span></h2>
+  <p class="soft" lang="ru">Задумывалось для телефона и карманных консолей на Windows, но без привязки к конкретному железу — работает на любом планшете, ноутбуке или ПК.</p><p class="soft" lang="en">Built for Windows phones and handhelds, with no tie to any one device — works on any tablet, laptop or PC.</p>
+  <div class="stories">
+<div><h3><span lang="ru">Запустить игру в одно касание</span><span lang="en">Launch a game in one tap</span></h3><p lang="ru">Обычный рабочий стол Windows неудобен без мыши: мелкие ярлыки, окна настроек и тяжёлые лаунчеры съедают память ещё до старта игры. WinDeck.exe весит около мегабайта, рисует интерфейс на Direct2D с 60–120 к/с, понимает геймпад, касания и клавиатуру, раскладывает игры по папкам и подтягивает обложки. Можно войти в Steam по QR-коду или паролю и ставить игры прямо из библиотеки.</p><p lang="en">The regular Windows desktop is awkward without a mouse, and heavy launchers eat memory before the game even starts. WinDeck.exe is about one megabyte, renders smoothly on Direct2D at 60–120 fps, answers to a controller, touch or keyboard, groups games into folders and fetches cover art. You can sign in to Steam with a QR code or password and install games right from the library.</p></div>
+<div><h3><span lang="ru">Играть на сенсорном экране как на консоли</span><span lang="en">Play on a touch screen like on a handheld</span></h3><p lang="ru">WinPad.exe накладывает поверх любой игры полупрозрачный мультитач-геймпад: левый стик, правую сенсорную зону обзора, крестовину и кнопки, которые отдают игре обычные клавиши и мышь. Редактор раскладок открывается прямо поверх игры — перетащите любую кнопку пальцем и сохраните профиль. Сбоку выезжает быстрая шторка: яркость, громкость, частота экрана, скриншот, клавиатура и подгонка окна.</p><p lang="en">WinPad.exe draws a translucent multi-touch gamepad over any game: left stick, right camera touch pad, D-pad and buttons that send regular keyboard and mouse input. The layout editor opens right over the game so you can drag controls with a finger and save a profile. A quick sidebar slides in for brightness, volume, refresh rate, screenshots, keyboard and window fitting.</p></div>
+<div><h3><span lang="ru">Уведомления, которые не сворачивают игру</span><span lang="en">Notifications that never kick you out</span></h3><p lang="ru">Входящий звонок или сообщение в полноэкранной игре обычно сворачивает её на рабочий стол. WinBar.exe показывает аккуратную верхнюю плашку без перехвата фокуса (WS_EX_NOACTIVATE): можно прочитать SMS, отправить быстрый ответ или принять звонок, не теряя управления персонажем.</p><p lang="en">An incoming call or message usually throws a full-screen game back to the desktop. WinBar.exe shows a clean top pill without stealing focus (WS_EX_NOACTIVATE): read an SMS, send a quick reply or answer a call without losing control of the game.</p></div>
+  </div>
+</section>
+
+<section id="look">
+  <h2><span lang="ru">Снимки настоящей программы</span><span lang="en">Pictures of the real program</span></h2>
+  <p class="soft" lang="ru">Нажмите на любой снимок, чтобы открыть его крупно.</p><p class="soft" lang="en">Click any picture to view it full size.</p>
+  <div class="shots ">
+<button type="button" class="w12" data-full><img lang="ru" src="img/windeck-steam-ru.webp" loading="lazy" alt=""><img lang="en" src="img/windeck-steam-en.webp" loading="lazy" alt=""><span><span lang="ru">Библиотека Steam в WinDeck: обложки, прогресс загрузки, запуск одним касанием</span><span lang="en">Steam library in WinDeck: covers, download progress, one-tap launch</span></span></button>
+<button type="button" class="full" data-full><img lang="ru" src="img/winpad-play-ru.webp" loading="lazy" alt=""><img lang="en" src="img/winpad-play-en.webp" loading="lazy" alt=""><span><span lang="ru">WinPad поверх игры: мультитач-стик, зона камеры и кнопки</span><span lang="en">WinPad over a game: multi-touch stick, camera zone and buttons</span></span></button>
+<button type="button" class="full" data-full><img lang="ru" src="img/winpad-menu-ru.webp" loading="lazy" alt=""><img lang="en" src="img/winpad-menu-en.webp" loading="lazy" alt=""><span><span lang="ru">Быстрая шторка WinPad: яркость, громкость, герцовка, скриншоты</span><span lang="en">WinPad quick sidebar: brightness, volume, refresh rate, screenshots</span></span></button>
+<button type="button" class="full" data-full><img lang="ru" src="img/winpad-edit-ru.webp" loading="lazy" alt=""><img lang="en" src="img/winpad-edit-en.webp" loading="lazy" alt=""><span><span lang="ru">Встроенный редактор раскладок: перетаскивание, размеры и привязки клавиш</span><span lang="en">Built-in layout editor: drag controls, resize and bind keys</span></span></button>
+<button type="button" class="full" data-full><img lang="ru" src="img/windeck-opts-ru.webp" loading="lazy" alt=""><img lang="en" src="img/windeck-opts-en.webp" loading="lazy" alt=""><span><span lang="ru">Настройки графики: лимит кадров, VSync, слои DXVK / VKD3D-Proton</span><span lang="en">Graphics settings: frame cap, VSync, DXVK / VKD3D-Proton layers</span></span></button>
+<button type="button" class="full" data-full><img lang="ru" src="img/windeck-qr-ru.webp" loading="lazy" alt=""><img lang="en" src="img/windeck-qr-en.webp" loading="lazy" alt=""><span><span lang="ru">Вход в Steam по QR-коду прямо внутри WinDeck</span><span lang="en">Steam QR-code sign-in right inside WinDeck</span></span></button>
+<button type="button" class="full" data-full><img lang="ru" src="img/windeck-sys-ru.webp" loading="lazy" alt=""><img lang="en" src="img/windeck-sys-en.webp" loading="lazy" alt=""><span><span lang="ru">Вкладка «Система»: быстрый доступ к питанию, экрану и геймпаду</span><span lang="en">System tab: quick access to power, display and gamepad</span></span></button>
+<button type="button" class="full" data-full><img lang="ru" src="img/winbar-call-ru.webp" loading="lazy" alt=""><img lang="en" src="img/winbar-call-en.webp" loading="lazy" alt=""><span><span lang="ru">WinBar: входящий звонок поверх игры без потери фокуса</span><span lang="en">WinBar: incoming call over a game without stealing focus</span></span></button>
+<button type="button" class="full" data-full><img lang="ru" src="img/winbar-sms-ru.webp" loading="lazy" alt=""><img lang="en" src="img/winbar-sms-en.webp" loading="lazy" alt=""><span><span lang="ru">WinBar: уведомление о сообщении с быстрым ответом</span><span lang="en">WinBar: message notification with quick reply</span></span></button>
+  </div>
+</section>
+
+<section id="inside">
+  <h2><span lang="ru">Подробности</span><span lang="en">Details</span></h2>
+  <ul class="facts">
+<li><span lang="ru">Нативный C++17 и Direct2D: без Electron, браузерных движков и фонового прожорства</span><span lang="en">Native C++17 and Direct2D: no Electron, no browser engine, minimal memory footprint</span></li>
+<li><span lang="ru">Готовые сборки для обычных ПК и консолей (x64) и устройств на Windows ARM64</span><span lang="en">Prebuilt binaries for standard PCs and handhelds (x64) as well as Windows ARM64</span></li>
+<li><span lang="ru">Четыре готовых профиля WinPad (шутер, RPG, гонки, платформер) и неограниченное число своих</span><span lang="en">Four built-in WinPad profiles (FPS, RPG, racing, platformer) plus unlimited custom layouts</span></li>
+<li><span lang="ru">Интеграция со Steam: вход по QR или паролю, список игр, обложки, установка без тяжёлого клиента</span><span lang="en">Steam integration: QR or password login, game library, covers, installs without running the heavy client</span></li>
+<li><span lang="ru">Индивидуальные настройки на игру: DXVK/VKD3D, лимит FPS, режим окна и привязанный профиль геймпада</span><span lang="en">Per-game settings: DXVK/VKD3D toggles, FPS cap, window fitting and linked gamepad profile</span></li>
+<li><span lang="ru">Интерфейс на русском, английском и китайском языках с переключением на лету</span><span lang="en">English, Russian and Chinese UI with instant switching</span></li>
+  </ul>
+</section>
+
+<section id="get">
+  <h2><span lang="ru">Скачать</span><span lang="en">Download</span></h2>
+  <p class="soft" lang="ru">Установка не нужна: распакуйте архив в любую папку и запустите WinDeck.exe, WinPad.exe или WinBar.exe.</p><p class="soft" lang="en">No installer needed: unpack the archive anywhere and run WinDeck.exe, WinPad.exe or WinBar.exe.</p>
+  <div class="get">
+<a href="https://github.com/param0/WinDeck/releases/latest"><b>WinDeck-x64.zip</b><span><span lang="ru">Для обычных ПК, ноутбуков, планшетов и Steam Deck / ROG Ally на Windows x64</span><span lang="en">For regular PCs, laptops, tablets and handhelds running Windows x64</span></span></a>
+<a href="https://github.com/param0/WinDeck/releases/latest"><b>WinDeck-arm64.zip</b><span><span lang="ru">Для ноутбуков и телефонов на Windows 11 ARM64</span><span lang="en">For laptops and phones running Windows 11 ARM64</span></span></a>
+  </div>
+</section>
+
+<section id="faq">
+  <h2 style="margin-bottom:20px"><span lang="ru">Вопросы</span><span lang="en">Questions</span></h2>
+  <div class="faq">
+<details><summary><span lang="ru">Нужен ли телефон nubia Z60 Ultra, чтобы пользоваться WinDeck?</span><span lang="en">Do I need a nubia Z60 Ultra to use WinDeck?</span></summary><p lang="ru">Нет. Все три программы работают на любом компьютере, планшете или портативной консоли с Windows 10/11 (x64 и ARM64). Специфичные пункты вроде зарядки в обход появляются только там, где есть соответствующие драйверы.</p><p lang="en">No. All three programs run on any PC, tablet or handheld with Windows 10/11 (x64 or ARM64). Phone-specific switches such as bypass charging appear only when those drivers are present.</p></details>
+<details><summary><span lang="ru">Можно ли запускать WinPad или WinBar отдельно?</span><span lang="en">Can I run WinPad or WinBar by themselves?</span></summary><p lang="ru">Да. Каждая программа независима: можно пользоваться только экранным геймпадом WinPad.exe или только полоской уведомлений WinBar.exe, не открывая лаунчер.</p><p lang="en">Yes. Each program is standalone: you can use just the WinPad.exe on-screen gamepad or just the WinBar.exe notification bar without opening the launcher.</p></details>
+<details><summary><span lang="ru">Где хранятся настройки и профили геймпада?</span><span lang="en">Where are settings and gamepad profiles saved?</span></summary><p lang="ru">В папке %APPDATA%\WinDeck (библиотека library.ini, обложки covers\ и профили геймпада profiles\*.cfg). Реестр почти не используется, всё легко перенести на другой ПК.</p><p lang="en">In %APPDATA%\WinDeck (library.ini, covers\ and profiles\*.cfg). Almost nothing goes into the registry, so it is easy to back up or move to another PC.</p></details>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap"><a href="https://github.com/param0/WinDeck"><span lang="ru">Исходники</span><span lang="en">Sources</span></a><a href="https://param0.github.io/Nubia-Z60-Ultra-Windows/">nubia Z60 Ultra</a><a href="https://param0.github.io/QmiPhone/">QmiPhone</a><a href="https://param0.github.io/PartBridge/">PartBridge</a><span><span lang="ru">Открытый код, работает на любом устройстве с Windows 10/11.</span><span lang="en">Open source, runs on any Windows 10/11 device.</span></span></div></footer>
+<dialog class="view" id="view"><button type="button" aria-label="Close">×</button><img alt=""><p></p></dialog>
+<script src="site.js"></script>
+<script src="common.js"></script>
+<script src="windeck.js"></script>
+</body>
+</html>
