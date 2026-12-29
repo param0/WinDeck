@@ -15,6 +15,7 @@
 (() => { const r = document.documentElement, get = k => { try { return localStorage.getItem(k); } catch { return null; } }, q = new URLSearchParams(location.search).get("lang");
   r.dataset.lang = r.lang = (q || get("lang") || navigator.language || "").toLowerCase().startsWith("ru") ? "ru" : "en"; r.dataset.theme = get("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); })();
 </script>
+<style id="tone">:root { --c1: #8b7bff; --c2: #d14d9a; --c3: #ff8a4c; }</style>
 </head>
 <body>
 <div class="top"><div class="wrap">
@@ -33,7 +34,7 @@
 <main class="wrap">
 <section id="try" style="padding-top:28px">
   <div id="demo" class="demo deck" tabindex="0"></div>
-  <p class="hint" lang="ru">Листайте обложки, переключайте вкладки, а затем нажмите «Играть» на «Звездопаде» — запустится мини-игра с экранным стиком, кнопками A/X и всплывающим уведомлением.</p><p class="hint" lang="en">Scroll the covers, switch tabs, then press “Play” on Starfall to try a mini-game with the on-screen stick, A/X buttons and an incoming notification banner.</p>
+  <p class="hint" lang="ru">Выберите игру и нажмите «Играть». Внутри работают стик, кнопки и камера, а белая полоска слева открывает панель WinPad: яркость, герцовка, монитор, снимок. Через несколько секунд придёт сообщение WinBar. Кадры настоящие, из официальных трейлеров Steam; это запись, поэтому стик двигает только камеру. Обложки и видео принадлежат Valve, Re-Logic, ConcernedApe и Team Cherry.</p><p class="hint" lang="en">Pick a game and press Play. The stick, buttons and camera work, and the white strip on the left opens the WinPad panel: brightness, refresh rate, monitor, screenshot. A WinBar message arrives a few seconds later. The footage is real, taken from the official Steam trailers; it is a recording, so the stick only moves the camera. Covers and video belong to Valve, Re-Logic, ConcernedApe and Team Cherry.</p>
 </section>
 
 <section id="story">
